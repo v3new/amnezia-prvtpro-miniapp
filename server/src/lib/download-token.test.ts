@@ -22,11 +22,6 @@ describe('download token', () => {
     expect(c.label).toBe('Рабочий Mac · AWG3')
   })
 
-  test('preserves the full-tunnel selection in a signed download', async () => {
-    const claims = {cid: 'c1', uid: 'u1', proto: 'awg3', fmt: 'conf', name: 'home', routing: 'full'} as const
-    expect(await verifyDownloadToken(await signDownloadToken(claims, SECRET), SECRET)).toMatchObject(claims)
-  })
-
   test('rejects expired', async () => {
     const t = await signDownloadToken({cid: 'c1', uid: 'u1', proto: 'awg2', fmt: 'conf', name: 'home'}, SECRET, -1)
     await expect(verifyDownloadToken(t, SECRET)).rejects.toThrow()

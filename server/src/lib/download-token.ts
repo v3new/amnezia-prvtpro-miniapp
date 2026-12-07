@@ -15,7 +15,6 @@ export interface DownloadClaims {
   name: string
   /** Name AmneziaVPN shows after import; empty in tokens issued before it existed. */
   label?: string
-  routing?: 'split' | 'full'
 }
 
 export const DOWNLOAD_TOKEN_TTL_SEC = 600
@@ -42,14 +41,10 @@ export async function verifyDownloadToken(token: string, secret: string): Promis
   const fmt = payload.fmt
   const name = String(payload.name ?? '')
   const label = typeof payload.label === 'string' ? payload.label : ''
-  const routing = payload.routing
   if (!cid || !uid || !proto || !name || (fmt !== 'conf' && fmt !== 'vpn')) {
     throw new Error('invalid download token payload')
   }
-  if (routing !== undefined && routing !== 'split' && routing !== 'full') {
-    throw new Error('invalid download routing')
-  }
-  return {cid, uid, proto, fmt, name, label, ...(routing !== undefined && {routing})}
+  return {cid, uid, proto, fmt, name, label}
 }
 
 const FILENAME_MAX_LEN = 64

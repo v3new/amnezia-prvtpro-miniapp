@@ -135,16 +135,6 @@
     "copyConfig": "Copy config",
     "downloadConf": "Download .conf",
     "downloadVpn": "Download .vpn",
-    "qrTitle": "Profile QR code",
-    "qrUnavailable": "This profile could not be shown as a QR code. Use another import method.",
-    "routing": {
-      "label": "Traffic routing",
-      "split": "Russian sites directly",
-      "full": "All traffic through VPN",
-      "splitHint": "Russian services on the bypass list connect directly. All other traffic goes through the VPN.",
-      "scanHint": "Show the QR code on another screen and scan it in {{app}} or a compatible client.",
-      "importFile": "Import the downloaded file into {{app}} and turn on the VPN."
-    },
     "copyLinkShort": "Link",
     "copyConfigShort": "Config",
     "otherAppsTitle": "For other apps",
