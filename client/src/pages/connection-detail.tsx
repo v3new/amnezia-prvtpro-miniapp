@@ -14,12 +14,18 @@ import {tg} from '../lib/telegram.ts'
 import {useFocusEffect} from '../lib/use-focus-effect.ts'
 
 export function ConnectionDetailPage({ctx}: {ctx: AppContext}) {
+  const {id = ''} = useParams()
+  return <ConnectionDetail key={id} id={id} ctx={ctx} />
+}
+
+function ConnectionDetail({id, ctx}: {id: string; ctx: AppContext}) {
   const {t} = useTranslation()
-  const params = useParams()
   const navigate = useNavigate()
   const location = useLocation() as {state?: {initialConfig?: ConnectionConfig}}
-  const id = params.id ?? ''
-  const [config, setConfig] = useState<ConnectionConfig | null>(location.state?.initialConfig ?? null)
+  const initialConfig = location.state?.initialConfig
+  const [config, setConfig] = useState<ConnectionConfig | null>(
+    initialConfig?.id === id && initialConfig.full_tunnel ? initialConfig : null,
+  )
   const [meta, setMeta] = useState<Connection | null>(null)
   const [busy, setBusy] = useState<null | 'delete'>(null)
   const [error, setError] = useState<string | null>(null)
@@ -35,6 +41,7 @@ export function ConnectionDetailPage({ctx}: {ctx: AppContext}) {
         const cfg = await getConnectionConfig(id)
         setConfig(cfg)
       }
+      setError(null)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('detail.loadFailed'))
     }

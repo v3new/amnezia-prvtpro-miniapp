@@ -11,7 +11,7 @@ import type {PanelClient} from '../panel/client.ts'
 // Called by:
 //   • Telegram client via tg.downloadFile (native popup, sends a real GET).
 //   • External browser via tg.openLink (fallback for old Telegram clients) — uses the .zip variant.
-export function createDownloadRouter(env: Env, panel: PanelClient) {
+export function createDownloadRouter(env: Pick<Env, 'JWT_SECRET'>, panel: Pick<PanelClient, 'getConnectionConfig'>) {
   const app = new Hono()
 
   app.get('/:tokenWithExt', async (c) => {
@@ -29,7 +29,11 @@ export function createDownloadRouter(env: Env, panel: PanelClient) {
     // Ownership was validated at issue time and the signature covers it.
     // We trust the signed claims inside the 10-min TTL and skip a second
     // listConnections round-trip. The config is cached in PanelClient.
-    const cfg = await panel.getConnectionConfig(claims.proto, claims.cid)
+    const exported = await panel.getConnectionConfig(claims.proto, claims.cid)
+    const cfg = claims.routing === 'full' ? exported.full_tunnel : exported
+    if (!cfg || (claims.routing === 'split' && !exported.full_tunnel)) {
+      return c.json(err('config_unavailable', 'Этот режим маршрутизации недоступен'), 409)
+    }
     const body =
       claims.fmt === 'conf'
         ? cfg.config

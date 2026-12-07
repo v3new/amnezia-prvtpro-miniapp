@@ -40,6 +40,7 @@ const ToggleBodySchema = z.object({enable: z.boolean()})
 
 const DownloadUrlBodySchema = z.object({
   format: z.enum(['conf', 'vpn']),
+  routing: z.enum(['split', 'full']).optional(),
 })
 
 // VLESS-style protocols have no native single-file container — clients import
@@ -191,10 +192,13 @@ export function createConnectionsRouter(env: Env, panel: PanelClient) {
     const id = c.req.param('id')
     const conn = await panel.findOwnedConnection(session.panel_user_id, id)
     if (!conn) return c.json(err('not_found', 'Соединение не найдено'), 404)
-    const cfg = relabelConfig(
-      await panel.getConnectionConfig(conn.protocol, conn.client_id),
-      clientLabel(conn.name, conn.protocol),
-    )
+    const label = clientLabel(conn.name, conn.protocol)
+    const exported = await panel.getConnectionConfig(conn.protocol, conn.client_id)
+    const fullTunnel =
+      exported.full_tunnel && WG_FAMILY_PROTOCOLS.has(conn.protocol)
+        ? relabelConfig(exported.full_tunnel, `${label} · Весь трафик`)
+        : undefined
+    const cfg = relabelConfig(exported, fullTunnel ? `${label} · РФ напрямую` : label)
     return c.json(
       ok({
         id: conn.id,
@@ -203,6 +207,7 @@ export function createConnectionsRouter(env: Env, panel: PanelClient) {
         config: cfg.config,
         vpn_link: cfg.vpn_link,
         qr_payload: cfg.config,
+        ...(fullTunnel && {full_tunnel: fullTunnel}),
       }),
     )
   })
@@ -228,7 +233,17 @@ export function createConnectionsRouter(env: Env, panel: PanelClient) {
     // Filename is built from the full panel-side name (e.g. "v3new:mac:wg2 (личный)")
     // so the saved file carries the full context — user + device + protocol +
     // description — and not just the short description.
-    const baseName = sanitizeFilenameBase(conn.name || 'amnezia')
+    const routing = parsed.data.routing
+    if (
+      routing &&
+      (!WG_FAMILY_PROTOCOLS.has(conn.protocol) ||
+        !(await panel.getConnectionConfig(conn.protocol, conn.client_id)).full_tunnel)
+    ) {
+      return c.json(err('config_unavailable', 'Этот режим маршрутизации недоступен'), 409)
+    }
+    const suffix = routing === 'full' ? '-full-vpn' : routing === 'split' ? '-ru-direct' : ''
+    const baseName = sanitizeFilenameBase(conn.name || 'amnezia') + suffix
+    const labelSuffix = routing === 'full' ? ' · Весь трафик' : routing === 'split' ? ' · РФ напрямую' : ''
     const filename = `${baseName}.${format}`
 
     const token = await signDownloadToken(
@@ -238,7 +253,8 @@ export function createConnectionsRouter(env: Env, panel: PanelClient) {
         proto: conn.protocol,
         fmt: format,
         name: baseName,
-        label: clientLabel(conn.name, conn.protocol),
+        label: clientLabel(conn.name, conn.protocol) + labelSuffix,
+        routing,
       },
       env.JWT_SECRET,
     )

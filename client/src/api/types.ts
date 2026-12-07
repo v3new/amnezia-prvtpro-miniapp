@@ -78,8 +78,10 @@ export const ConnectionConfigSchema = z.object({
   config: z.string(),
   vpn_link: z.string(),
   qr_payload: z.string(),
+  full_tunnel: z.object({config: z.string().min(1), vpn_link: z.string().min(1)}).optional(),
 })
 export type ConnectionConfig = z.infer<typeof ConnectionConfigSchema>
+export type ConfigRouting = 'split' | 'full'
 
 export const DownloadUrlsSchema = z.object({
   native_url: z.string().url(),

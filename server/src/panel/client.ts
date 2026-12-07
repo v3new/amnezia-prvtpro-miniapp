@@ -77,6 +77,10 @@ const ConfigEnvelopeSchema = z.object({
   vpn_link: z.string().default(''),
   vpnLink: z.string().optional(),
   link: z.string().optional(),
+  full_tunnel: z
+    .object({config: z.string().min(1), vpn_link: z.string().min(1)})
+    .optional()
+    .catch(undefined),
 })
 
 const PingSchema = z.object({
@@ -103,6 +107,7 @@ export interface PanelPeer {
 export interface PanelConfig {
   config: string
   vpn_link: string
+  full_tunnel?: {config: string; vpn_link: string}
 }
 
 export interface ServerPing {
@@ -453,7 +458,7 @@ export class PanelClient {
     }
     const raw = await this.request(
       'POST',
-      `/api/servers/${this.serverId}/connections/config`,
+      `/api/servers/${this.serverId}/connections/config?include_full_tunnel=true`,
       {protocol, client_id: clientId},
       z.unknown(),
     )
@@ -514,6 +519,7 @@ function extractConfig(raw: unknown): PanelConfig {
   return {
     config: d.config ?? '',
     vpn_link: d.vpn_link ?? d.vpnLink ?? d.link ?? '',
+    ...(d.full_tunnel && {full_tunnel: d.full_tunnel}),
   }
 }
 

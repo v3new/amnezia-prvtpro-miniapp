@@ -2,6 +2,7 @@ import {z} from 'zod'
 import {
   type AuthResponse,
   AuthResponseSchema,
+  type ConfigRouting,
   type Connection,
   type ConnectionConfig,
   ConnectionConfigSchema,
@@ -106,8 +107,8 @@ export function getConnectionConfig(id: string): Promise<ConnectionConfig> {
   return request('GET', `/connections/${encodeURIComponent(id)}/config`, ConnectionConfigSchema)
 }
 
-export function getDownloadUrls(id: string, format: 'conf' | 'vpn'): Promise<DownloadUrls> {
-  return request('POST', `/connections/${encodeURIComponent(id)}/download-url`, DownloadUrlsSchema, {format})
+export function getDownloadUrls(id: string, format: 'conf' | 'vpn', routing?: ConfigRouting): Promise<DownloadUrls> {
+  return request('POST', `/connections/${encodeURIComponent(id)}/download-url`, DownloadUrlsSchema, {format, routing})
 }
 
 export function getServerStatus(): Promise<ServerStatus> {

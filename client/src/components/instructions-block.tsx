@@ -13,6 +13,7 @@ import {getImportLink} from '../lib/config-artifacts.ts'
 import {hapticLight, tg} from '../lib/telegram.ts'
 import {InstructionArtifactBlock} from './instruction-artifact-block.tsx'
 import {InstructionExtraActions} from './instruction-extra-actions.tsx'
+import {InstructionRoutingProfiles} from './instruction-routing-profiles.tsx'
 
 interface Props {
   protocol: string
@@ -62,7 +63,7 @@ export function InstructionsBlock({protocol, device, options, config}: Props) {
     )
   }
 
-  return <SupportedInstructions entry={entry} protocol={protocol} device={device} options={options} config={config} />
+  return <SupportedInstructions entry={entry} protocol={protocol} device={device} config={config} />
 }
 
 function SupportedInstructions({
@@ -74,13 +75,14 @@ function SupportedInstructions({
   entry: InstructionSupportedEntry
   protocol: string
   device: string
-  options: Options
   config: ConnectionConfig | null
 }) {
   const {t} = useTranslation()
   const initialFlow = useMemo(() => defaultFlowFor(entry, device), [entry, device])
   const [flowId, setFlowId] = useState<FlowId>(initialFlow)
   const importLink = config ? getImportLink(protocol, config) : ''
+  const format = entry.primary_app.format ?? null
+  const routingProfiles = config !== null && config.full_tunnel !== undefined && format !== null
 
   const activeFlow: InstructionFlow | undefined = entry.flows.find((f) => f.id === flowId) ?? entry.flows[0]
   if (!activeFlow) return null
@@ -89,51 +91,57 @@ function SupportedInstructions({
     <div className="space-y-3">
       <PrimaryAppCard entry={entry} />
 
-      {entry.flows.length > 1 && (
-        <div className="space-y-1.5">
-          <div className="flex gap-1 rounded-xl bg-tg-secondaryBg p-1">
-            {entry.flows.map((f) => {
-              const active = flowId === f.id
-              return (
-                <button
-                  type="button"
-                  key={f.id}
-                  onClick={() => {
-                    setFlowId(f.id)
-                    hapticLight()
-                  }}
-                  className={`flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-xs leading-tight transition ${
-                    active ? 'bg-tg-bg text-tg-text shadow-sm' : 'text-tg-hint'
-                  }`}
-                >
-                  <span className="inline-flex shrink-0 items-center justify-center text-base leading-none">
-                    {FLOW_ICON[f.id]}
-                  </span>
-                  <span className="flex-1 text-center">{f.title}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      {routingProfiles ? (
+        <InstructionRoutingProfiles config={config} entry={entry} format={format} protocol={protocol} />
+      ) : (
+        <>
+          {entry.flows.length > 1 && (
+            <div className="space-y-1.5">
+              <div className="flex gap-1 rounded-xl bg-tg-secondaryBg p-1">
+                {entry.flows.map((f) => {
+                  const active = flowId === f.id
+                  return (
+                    <button
+                      type="button"
+                      key={f.id}
+                      onClick={() => {
+                        setFlowId(f.id)
+                        hapticLight()
+                      }}
+                      className={`flex flex-1 items-center gap-2 rounded-lg px-3 py-2 text-xs leading-tight transition ${
+                        active ? 'bg-tg-bg text-tg-text shadow-sm' : 'text-tg-hint'
+                      }`}
+                    >
+                      <span className="inline-flex shrink-0 items-center justify-center text-base leading-none">
+                        {FLOW_ICON[f.id]}
+                      </span>
+                      <span className="flex-1 text-center">{f.title}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
-      <ol className="space-y-2 rounded-2xl bg-tg-secondaryBg p-4 text-sm">
-        {activeFlow.steps.map((s, idx) => (
-          <li key={`${activeFlow.id}-${s}`} className="flex gap-2">
-            <span className="shrink-0 text-tg-hint">{idx + 1}.</span>
-            <span>{s}</span>
-          </li>
-        ))}
-      </ol>
+          <ol className="space-y-2 rounded-2xl bg-tg-secondaryBg p-4 text-sm">
+            {activeFlow.steps.map((s, idx) => (
+              <li key={`${activeFlow.id}-${s}`} className="flex gap-2">
+                <span className="shrink-0 text-tg-hint">{idx + 1}.</span>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
 
-      {config && (
-        <InstructionArtifactBlock
-          flowId={activeFlow.id}
-          protocol={protocol}
-          config={config}
-          appName={entry.primary_app.name}
-          format={entry.primary_app.format ?? null}
-        />
+          {config && (
+            <InstructionArtifactBlock
+              flowId={activeFlow.id}
+              protocol={protocol}
+              config={config}
+              appName={entry.primary_app.name}
+              format={format}
+            />
+          )}
+        </>
       )}
 
       {entry.alternative_apps && entry.alternative_apps.length > 0 && (
@@ -155,13 +163,8 @@ function SupportedInstructions({
         </div>
       )}
 
-      {config && (
-        <InstructionExtraActions
-          activeFlowId={activeFlow.id}
-          config={config}
-          importLink={importLink}
-          format={entry.primary_app.format ?? null}
-        />
+      {config && !routingProfiles && (
+        <InstructionExtraActions activeFlowId={activeFlow.id} config={config} importLink={importLink} format={format} />
       )}
     </div>
   )
